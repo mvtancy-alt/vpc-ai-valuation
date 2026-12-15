@@ -1,25 +1,82 @@
-<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>VPC AI Valuation</title>
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VPC AI Valuation</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#f3f5f8;color:#182437;font:15px Arial,sans-serif}.wrap{max-width:1050px;margin:28px auto;padding:0 16px}.hero{background:#173455;color:#fff;padding:25px;border-radius:13px}.card{background:#fff;border:1px solid #d9e0e8;border-radius:12px;padding:20px;margin:17px 0}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}label{display:block;font-weight:bold;margin:12px 0 6px}input,textarea{width:100%;padding:10px;border:1px solid #c8d1dc;border-radius:7px;font:inherit}textarea{min-height:100px}button{background:#1761a8;color:#fff;border:0;border-radius:7px;padding:11px 16px;margin-top:12px;font-weight:bold;cursor:pointer}.status{white-space:pre-wrap;background:#eef3f8;padding:12px;border-radius:7px;margin-top:12px}.muted{color:#637188;font-size:13px}@media(max-width:700px){.grid{grid-template-columns:1fr}}
-</style></head><body><main class="wrap">
-<header class="hero"><h1>VPC AI Valuation Platform</h1><p>Interim valuation report preparation</p><p class="muted" style="color:#dce8f5">Upload assignment documents, review extracted details and prepare a Word working draft.</p></header>
-<section class="card"><h2>1. Upload documents</h2><p class="muted">Supports selectable-text PDF, DOCX, TXT and CSV. Scanned PDFs need OCR, which is not included yet.</p>
-<label>Bank Word template (reference upload only in this interim build)</label><input id="template" type="file" accept=".docx">
-<label>Assignment documents</label><input id="docs" type="file" multiple accept=".pdf,.docx,.txt,.csv">
-<button id="extract">Read documents and extract details</button><div id="extractStatus" class="status">No documents processed.</div></section>
-<section class="card"><h2>2. Review subject-property details</h2><p class="muted">Check and correct all extracted details before preparing a report.</p><div id="fields" class="grid"></div></section>
-<section class="card"><h2>3. Location and appendix</h2><label>Location and surroundings (enter verified research for now)</label><textarea id="narrative" placeholder="Enter a detailed location, surroundings and access description. Online research is not yet connected."></textarea>
-<label>Appendix notes / photo and plan references</label><textarea id="appendix" placeholder="List photographs, site plan, location plan, floor plan and supporting documents."></textarea>
-<label>Select photographs and plans (not yet embedded in Word output)</label><input id="appendixFiles" type="file" multiple accept="image/*,.pdf,.docx">
-<button id="generate">Generate Word working draft</button><div id="reportStatus" class="status">No report generated.</div></section>
-<p class="muted">Interim prototype only. Do not upload confidential client files until authentication, secure persistent storage, assignment privacy and retention controls are implemented.</p>
-</main><script>
-const keys=["clientName","bankName","propertyAddress","propertyType","schemeName","unitOrParcel","titleNumber","lotNumber","tenure","landArea","builtUpArea","shareUnits","spaDate","purchasePrice","assessmentAuthority","assessmentAccount","annualValue","assessmentAmount","assessmentPeriod","arrears","buildingSpecifications","accommodation","floorFinishes"];
-const host=document.getElementById("fields");
-for(const key of keys){const wrap=document.createElement("div");const label=document.createElement("label");label.textContent=key.replace(/[A-Z]/g,m=>" "+m).replace(/^./,m=>m.toUpperCase());const input=document.createElement("input");input.dataset.key=key;wrap.append(label,input);host.append(wrap)}
-function setValues(obj={}){for(const key of keys){const el=document.querySelector(`[data-key="${key}"]`);if(obj[key]!==undefined&&obj[key]!==null)el.value=typeof obj[key]==="object"?JSON.stringify(obj[key]):obj[key]}}
-function values(){const o={};for(const key of keys)o[key]=document.querySelector(`[data-key="${key}"]`).value;return o}
-document.getElementById("extract").onclick=async()=>{const files=document.getElementById("docs").files;if(!files.length){alert("Select documents first.");return}const fd=new FormData();for(const f of files)fd.append("documents",f);const out=document.getElementById("extractStatus");out.textContent="Reading documents…";try{const r=await fetch("/api/extract",{method:"POST",body:fd});const data=await r.json();if(!r.ok)throw Error(data.error);if(data.subjectProperty)setValues(data.subjectProperty);out.textContent=(data.message||"Extraction completed.")+"\n"+(data.issues?.length?"Issues to verify:\n- "+data.issues.join("\n- "):"")+"\n\n"+(data.documents||[]).map(d=>`${d.filename}: ${d.documentType|| (d.readable?"Text extracted":"No readable text")}`).join("\n");if(data.mode==="text-only")out.textContent+="\n\nAI extraction requires OPENAI_API_KEY in Railway Variables."}catch(e){out.textContent="Error: "+e.message}};
-document.getElementById("generate").onclick=async()=>{const out=document.getElementById("reportStatus");out.textContent="Generating Word…";try{const r=await fetch("/api/report",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({property:values(),narrative:document.getElementById("narrative").value,appendixNotes:document.getElementById("appendix").value})});if(!r.ok){const e=await r.json();throw Error(e.error)}const blob=await r.blob();const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="VPC_Valuation_Working_Draft.docx";a.click();URL.revokeObjectURL(url);out.textContent="Word working draft generated. Please review it before use."}catch(e){out.textContent="Error: "+e.message}};
-</script></body></html>
+:root{--bg:#f6f7f9;--card:#fff;--tx:#1c2430;--mu:#667085;--bd:#d9dde3;--ac:#1f5fbf}
+@media(prefers-color-scheme:dark){:root{--bg:#14171c;--card:#1d222a;--tx:#e8ebf0;--mu:#9aa3b1;--bd:#333a45;--ac:#6ea4ff;color-scheme:dark}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,sans-serif}
+main{max-width:860px;margin:0 auto;padding:16px}h1{font-size:20px;margin:4px 0 12px}h2{font-size:15px;margin:0 0 10px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:14px;margin-bottom:12px}
+.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+label{font-size:12px;color:var(--mu);display:block;margin-bottom:2px}
+input,textarea{width:100%;padding:8px;border:1px solid var(--bd);border-radius:6px;background:var(--bg);color:var(--tx);font:inherit}
+input[type=file]{width:auto}textarea{min-height:140px}
+button{padding:9px 14px;border:0;border-radius:6px;background:var(--ac);color:#fff;font:inherit;cursor:pointer}
+button.s{background:transparent;color:var(--ac);border:1px solid var(--ac)}button:disabled{opacity:.5}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.mu{color:var(--mu);font-size:13px}
+.sc{overflow-x:auto}table{width:100%;border-collapse:collapse}td{padding:3px}
+.ph{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}.ph img{width:100%;height:100px;object-fit:cover;border-radius:6px}
+.ok{color:#1a7f37}.bad{color:#b42318}
+</style></head><body><main>
+<h1>VPC AI Valuation</h1>
+
+<div class="card"><h2>1. Upload case documents (PDF or Word)</h2>
+<p class="mu">SPA, title search, assessment bill, past reports. Typed PDFs and .docx only (scanned files are not read yet). Always check what it fills in.</p>
+<div class="row"><input type="file" id="docsIn" accept=".pdf,.docx" multiple><button id="ex" class="s">Read documents</button><span id="exst" class="mu"></span></div>
+<div id="dl" style="margin-top:8px"></div></div>
+
+<div class="card"><h2>2. Case details (check and edit)</h2><div class="g" id="fields"></div></div>
+
+<div class="card"><h2>3. Comparables</h2><div class="sc"><table id="cmp"></table></div>
+<p><button class="s" id="addc">+ Add row</button></p></div>
+
+<div class="card"><h2>4. Appendix photos</h2>
+<input type="file" id="photos" accept="image/*" multiple><div class="ph" id="ph" style="margin-top:10px"></div></div>
+
+<div class="card"><h2>5. Report template (shared by everyone)</h2>
+<p class="mu">Use {{UNIT_NO}} {{CONDO}} {{VALUE}} {{TITLE}} {{OWNER}} {{AREA}} {{DATE}} {{INSPECTION_DATE}} {{REF}} {{CONDITION}} {{ASSESSMENT_NO}}. Start a line with # for a heading.</p>
+<textarea id="tpl"></textarea>
+<p class="row"><label class="mu" style="margin:0">Import from Word:</label><input type="file" id="impt" accept=".docx"></p>
+<p class="row"><button class="s" id="savet">Save for everyone</button><span id="tst" class="mu"></span></p></div>
+
+<div class="row"><button id="gen">Generate Word report</button><span id="gst" class="mu"></span></div>
+
+<script>
+const F=[["REF","Reference no."],["DATE","Report date"],["INSPECTION_DATE","Inspection date"],["CONDO","Condo name"],["UNIT_NO","Unit no."],["OWNER","Owner / borrower"],["TITLE","Title details (lot, tenure)"],["AREA","Built-up area"],["ASSESSMENT_NO","Assessment account no."],["CONDITION","Condition"],["VALUE","Market value (RM)"]];
+const $=id=>document.getElementById(id);let docs=[],photos=[],cmp=[["","","",""]];
+const cols=["Address / unit","Built-up area","Price (RM)","Date"];
+const fe=$("fields");F.forEach(([k,l])=>{const d=document.createElement("div");d.innerHTML=`<label>${l}</label><input data-k="${k}">`;fe.appendChild(d)});
+const val=()=>Object.fromEntries([...fe.querySelectorAll("input")].map(i=>[i.dataset.k,i.value]));
+// documents
+let status={};
+function drawD(){const d=$("dl");d.innerHTML="";docs.forEach((f,i)=>{const w=document.createElement("div");w.className="row";w.style.marginBottom="4px";const n=document.createElement("span");const s=status[f.name];n.innerHTML=f.name+" ("+Math.max(1,Math.round(f.size/1024))+" KB)"+(s?` <span class="${s.ok?"ok":"bad"}">- ${s.type}</span>`:"");const b=document.createElement("button");b.className="s";b.textContent="Remove";b.onclick=()=>{docs.splice(i,1);drawD()};w.append(n,b);d.appendChild(w)})}
+$("docsIn").onchange=e=>{for(const f of e.target.files)if(!docs.some(x=>x.name===f.name&&x.size===f.size))docs.push(f);e.target.value="";drawD()};
+$("ex").onclick=async()=>{if(!docs.length){$("exst").textContent="Choose files first.";return}
+$("ex").disabled=true;$("exst").textContent="Reading...";
+try{const fd=new FormData();docs.forEach(f=>fd.append("files",f));const r=await (await fetch("/api/extract",{method:"POST",body:fd})).json();
+status={};r.files.forEach(f=>status[f.name]=f);drawD();
+let n=0;fe.querySelectorAll("input").forEach(i=>{const v=r.fields[i.dataset.k];if(v){i.value=v;n++}});
+$("exst").textContent=n?`Filled ${n} field(s). Please check every field.`:"Nothing identified. Type manually."}
+catch(e){$("exst").textContent="Failed to read documents."}finally{$("ex").disabled=false}};
+// comparables
+function drawC(){const t=$("cmp");t.innerHTML="";const h=t.insertRow();cols.forEach(c=>{const x=h.insertCell();x.className="mu";x.textContent=c});
+cmp.forEach((r,i)=>{const tr=t.insertRow();r.forEach((v,j)=>{const c=tr.insertCell(),n=document.createElement("input");n.value=v;n.oninput=()=>cmp[i][j]=n.value;c.appendChild(n)});
+const c=tr.insertCell(),b=document.createElement("button");b.className="s";b.textContent="x";b.onclick=()=>{cmp.splice(i,1);drawC()};c.appendChild(b)})}
+$("addc").onclick=()=>{cmp.push(["","","",""]);drawC()};drawC();
+// photos (resized in browser)
+function small(file){return new Promise(res=>{const im=new Image();im.onload=()=>{const m=900,s=Math.min(1,m/Math.max(im.width,im.height)),w=Math.round(im.width*s),h=Math.round(im.height*s),c=document.createElement("canvas");c.width=w;c.height=h;c.getContext("2d").drawImage(im,0,0,w,h);c.toBlob(b=>res({blob:b,w,h,url:URL.createObjectURL(b),cap:file.name.replace(/\.[^.]+$/,"")}),"image/jpeg",.8)};im.src=URL.createObjectURL(file)})}
+function drawP(){const p=$("ph");p.innerHTML="";photos.forEach((x,i)=>{const d=document.createElement("div"),im=document.createElement("img"),n=document.createElement("input"),b=document.createElement("button");im.src=x.url;n.value=x.cap;n.oninput=()=>x.cap=n.value;b.className="s";b.textContent="Remove";b.onclick=()=>{photos.splice(i,1);drawP()};d.append(im,n,b);p.appendChild(d)})}
+$("photos").onchange=async e=>{for(const f of e.target.files)photos.push(await small(f));e.target.value="";drawP()};
+// template
+fetch("/api/template").then(r=>r.json()).then(j=>$("tpl").value=j.text).catch(()=>{});
+$("savet").onclick=async()=>{try{const r=await fetch("/api/template",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text:$("tpl").value})});$("tst").textContent=r.ok?"Saved.":"Could not save."}catch(e){$("tst").textContent="Could not save."}};
+$("impt").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const fd=new FormData();fd.append("file",f);const j=await (await fetch("/api/import-text",{method:"POST",body:fd})).json();$("tpl").value=j.text;$("tst").textContent="Imported. Add {{placeholders}}, then Save for everyone."}catch(x){$("tst").textContent="Could not read that Word file."}e.target.value=""};
+// generate
+$("gen").onclick=async()=>{const st=$("gst");st.textContent="Building...";$("gen").disabled=true;
+try{const fd=new FormData();fd.append("fields",JSON.stringify(val()));fd.append("comparables",JSON.stringify(cmp));fd.append("template",$("tpl").value);
+fd.append("captions",JSON.stringify(photos.map(p=>p.cap)));fd.append("dims",JSON.stringify(photos.map(p=>[p.w,p.h])));photos.forEach((p,i)=>fd.append("photos",p.blob,"p"+i+".jpg"));
+const r=await fetch("/api/report",{method:"POST",body:fd});if(!r.ok)throw 0;const b=await r.blob(),a=document.createElement("a");
+a.href=URL.createObjectURL(b);a.download="Valuation_"+((val().UNIT_NO||"unit").replace(/[^\w-]/g,"_"))+".docx";a.click();st.textContent="Done."}
+catch(e){st.textContent="Failed to build the report."}finally{$("gen").disabled=false}};
+</script></main></body></html>

@@ -1,16 +1,19 @@
 {
   "name": "vpc-ai-valuation",
-  "version": "0.1.0",
+  "version": "2.0.0",
   "private": true,
-  "type": "module",
-  "scripts": {"start": "node server.js"},
-  "engines": {"node": ">=20"},
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
   "dependencies": {
-    "docx": "^9.5.1",
-    "express": "^4.21.2",
-    "mammoth": "^1.9.0",
-    "multer": "^2.0.0",
-    "openai": "^4.86.1",
-    "pdf-parse": "^1.1.1"
+    "docx": "8.5.0",
+    "express": "4.19.2",
+    "mammoth": "1.8.0",
+    "multer": "1.4.5-lts.1",
+    "pdfjs-dist": "3.11.174"
   }
 }
